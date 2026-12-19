@@ -57,7 +57,7 @@ class PythonEditorApp(App):
 
         self.editor = TextInput(
             text=DEFAULT_CODE, multiline=True, size_hint_y=0.66,
-            font_size=dp(15), font_name="RobotoMono",
+            font_size=dp(15), font_name="Roboto",
             background_color=get_color_from_hex(PANEL),
             foreground_color=get_color_from_hex(TEXT),
             cursor_color=get_color_from_hex("#60A5FA"),
@@ -76,7 +76,7 @@ class PythonEditorApp(App):
 
         self.output = TextInput(
             text="运行结果会显示在这里。", readonly=True, multiline=True,
-            size_hint_y=0.30, font_size=dp(13), font_name="RobotoMono",
+            size_hint_y=0.30, font_size=dp(13), font_name="Roboto",
             background_color=get_color_from_hex("#030712"),
             foreground_color=get_color_from_hex("#D1D5DB"),
             padding=[dp(10), dp(8), dp(10), dp(8)]
