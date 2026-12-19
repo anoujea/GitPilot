@@ -14,13 +14,21 @@ func _ready() -> void:
     AppState.theme_changed.connect(_apply_theme)
     theme_toggle.button_pressed = AppState.is_light_theme
     theme_toggle.toggled.connect(_on_theme_toggled)
-    %GitHubButton.pressed.connect(_on_github_button_pressed)
-    %SettingsButton.pressed.connect(_on_settings_button_pressed)
-    %BrowseButton.pressed.connect(_on_browse_pressed)
-    %AddButton.pressed.connect(_on_add_path_pressed)
+    _connect_button("SafeArea/Content/QuickActions/GitHubButton", _on_github_button_pressed)
+    _connect_button("SafeArea/Content/QuickActions/SettingsButton", _on_settings_button_pressed)
+    _connect_button("SafeArea/Content/AddPanel/AddContent/AddButtons/BrowseButton", _on_browse_pressed)
+    _connect_button("SafeArea/Content/AddPanel/AddContent/AddButtons/AddButton", _on_add_path_pressed)
     folder_dialog.dir_selected.connect(_on_folder_selected)
     _apply_theme()
     _refresh_repositories()
+
+func _connect_button(node_path: String, callback: Callable) -> void:
+    var target := get_node_or_null(node_path) as Button
+    if target == null:
+        push_warning("主界面缺少按钮节点：" + node_path)
+        return
+    if not target.pressed.is_connected(callback):
+        target.pressed.connect(callback)
 
 func _on_add_path_pressed() -> void:
     _register_repository(path_input.text.strip_edges())
@@ -52,7 +60,7 @@ func _refresh_repositories() -> void:
         child.queue_free()
     if AppState.repositories.is_empty():
         var empty := Label.new()
-        empty.text = "还没有本地仓库\\n添加一个包含 .git 的目录即可开始。"
+        empty.text = "还没有本地仓库\n添加一个包含 .git 的目录即可开始。"
         empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
         empty.custom_minimum_size.y = 130
