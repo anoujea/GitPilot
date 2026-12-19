@@ -3,7 +3,7 @@
 Godot 4.x 图形化 Git 客户端。当前为阶段 1：项目骨架、主题、仓库列表页和本地仓库入口。
 
 ## 环境
-- Godot 4.3 或更高版本（建议 Godot 4.4/4.5 稳定版）
+- Godot 4.8 stable（本项目按 Godot 4.8 配置）
 - 桌面：直接导入 `project.godot` 并运行
 - Android：安装 Android Build Template，配置 Android SDK/JDK 后导出 APK
 - iOS：需要 macOS、Xcode 和 Godot iOS 导出模板
