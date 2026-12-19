@@ -4,7 +4,9 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
 
 jobs:
   build:
@@ -14,10 +16,23 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v5
 
-      - name: Install dependencies
+      - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev
+          sudo apt-get install -y \
+            git zip unzip \
+            openjdk-17-jdk \
+            python3-pip \
+            autoconf \
+            libtool \
+            pkg-config \
+            zlib1g-dev \
+            libncurses5-dev \
+            libncursesw5-dev \
+            libtinfo6 \
+            cmake \
+            libffi-dev \
+            libssl-dev
 
       - name: Install Buildozer
         run: |
@@ -25,37 +40,73 @@ jobs:
           python3 -m pip install --user buildozer cython==0.29.36
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Fix Android build tools selection
+      - name: Check project files
+        run: |
+          test -f main.py
+          test -f buildozer.spec
+
+      - name: Fix Android SDK configuration
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           import buildozer.targets.android as android
 
-          path = Path(android.__file__)
-          source = path.read_text()
+          # Enable automatic Android SDK license acceptance.
+          spec = Path("buildozer.spec")
+          content = spec.read_text()
 
-          pattern = r'(?m)^(\s*)build_tools_versions\.append\(parse\(version\)\)$'
-          replacement = (
-              r'\1parsed_version = parse(version)\n'
-              r'\1if not parsed_version.is_prerelease:\n'
-              r'\1    build_tools_versions.append(parsed_version)'
+          if re.search(r"(?m)^android\.accept_sdk_license\s*=", content):
+              content = re.sub(
+                  r"(?m)^android\.accept_sdk_license\s*=.*$",
+                  "android.accept_sdk_license = True",
+                  content,
+                  count=1
+              )
+          else:
+              content = content.replace(
+                  "[app]",
+                  "[app]\nandroid.accept_sdk_license = True",
+                  1
+              )
+
+          spec.write_text(content)
+
+          # Exclude prerelease Android Build Tools versions.
+          source_path = Path(android.__file__)
+          source = source_path.read_text()
+
+          pattern = (
+              r"(?m)^(\s*)build_tools_versions\.append"
+              r"\(parse\(version\)\)\s*$"
           )
 
-          updated, count = re.subn(pattern, replacement, source, count=1)
+          replacement = (
+              r"\1parsed_version = parse(version)\n"
+              r"\1if not parsed_version.is_prerelease:\n"
+              r"\1    build_tools_versions.append(parsed_version)"
+          )
+
+          updated, count = re.subn(
+              pattern,
+              replacement,
+              source,
+              count=1
+          )
 
           if count != 1:
-              raise RuntimeError("Could not patch Buildozer SDK version selection")
+              raise RuntimeError(
+                  "Could not safely patch Buildozer Build Tools selection"
+              )
 
-          path.write_text(updated)
-          print("Buildozer SDK version selection fixed.")
+          source_path.write_text(updated)
 
+          print("Android SDK configuration fixed.")
           PY
 
       - name: Build APK
-        env:
-          APP_ANDROID_ACCEPT_SDK_LICENSE: "true"
-        run: buildozer android debug
+        run: |
+          buildozer android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
