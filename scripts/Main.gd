@@ -67,7 +67,7 @@ func _build_ui() -> void:
     content.add_child(hero)
     var hero_box := VBoxContainer.new()
     hero_box.add_theme_constant_override("separation", 6)
-    hero.add_child(hero_box)
+    hero.get_child(0).add_child(hero_box)
     var hero_title := Label.new()
     hero_title.text = "仓库工作台"
     hero_title.add_theme_font_size_override("font_size", 19)
@@ -105,7 +105,7 @@ func _build_ui() -> void:
     content.add_child(add_panel)
     var add_box := VBoxContainer.new()
     add_box.add_theme_constant_override("separation", 10)
-    add_panel.add_child(add_box)
+    add_panel.get_child(0).add_child(add_box)
     path_input = LineEdit.new()
     path_input.placeholder_text = "输入本地 Git 仓库目录路径"
     path_input.custom_minimum_size.y = 50
@@ -156,12 +156,8 @@ func _button(label: String, primary: bool) -> Button:
     var button := Button.new()
     button.text = label
     button.custom_minimum_size.y = 44
-    button.add_theme_stylebox_override("normal", ThemeManager.button_style(primary, AppState.is_light_theme, false))
-    button.add_theme_stylebox_override("hover", ThemeManager.button_style(primary, AppState.is_light_theme, true))
-    button.add_theme_stylebox_override("pressed", ThemeManager.button_style(primary, AppState.is_light_theme, true))
-    button.add_theme_color_override("font_color", Color.WHITE if primary else ThemeManager.text_color(AppState.is_light_theme))
-    button.add_theme_color_override("font_hover_color", Color.WHITE if primary else ThemeManager.text_color(AppState.is_light_theme))
-    button.add_theme_font_size_override("font_size", int(15 * AppState.font_scale))
+    if primary:
+        button.theme_type_variation = "PrimaryButton"
     return button
 
 func _build_picker() -> void:
