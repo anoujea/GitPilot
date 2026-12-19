@@ -143,9 +143,3 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
-
-[node name="FolderDialog" type="FileDialog" parent="."]
-unique_name_in_owner = true
-access = 2
-file_mode = 2
-title = "选择 Git 仓库目录"
