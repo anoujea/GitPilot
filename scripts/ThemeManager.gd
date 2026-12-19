@@ -1,45 +1,83 @@
 extends RefCounted
 class_name ThemeManager
 
-static func build(light: bool) -> Theme:
-    var theme := Theme.new()
-    var bg := Color("#f3f5f9") if light else Color("#090e19")
-    var panel := Color("#ffffff") if light else Color("#121b2b")
-    var text := Color("#172033") if light else Color("#e8eef8")
-    var muted := Color("#68758b") if light else Color("#93a2ba")
-    var accent := Color("#2864e8")
-    theme.set_color("font_color", "Label", text)
-    theme.set_color("font_color", "Button", Color.WHITE)
-    theme.set_color("font_color", "LineEdit", text)
-    theme.set_color("font_placeholder_color", "LineEdit", muted)
-    theme.set_color("font_color", "RichTextLabel", text)
-    theme.set_color("default_color", "RichTextLabel", text)
-    theme.set_stylebox("normal", "PanelContainer", _box(panel, 16))
-    theme.set_stylebox("normal", "Button", _box(accent, 12))
-    theme.set_stylebox("hover", "Button", _box(accent.lightened(0.08), 12))
-    theme.set_stylebox("pressed", "Button", _box(accent.darkened(0.12), 12))
-    theme.set_stylebox("focus", "Button", _box(accent, 12, true))
-    theme.set_stylebox("normal", "LineEdit", _box(bg, 10, false, Color("#34435d") if not light else Color("#d5dce8")))
-    theme.set_stylebox("focus", "LineEdit", _box(bg, 10, false, accent))
-    theme.set_stylebox("normal", "TextEdit", _box(bg, 10))
-    theme.set_color("font_color", "CheckBox", text)
-    return theme
+static func background_color(light: bool) -> Color:
+    return Color("#f4f6fb") if light else Color("#0b1020")
 
-static func _box(color: Color, radius: int, outline := false, border := Color.TRANSPARENT) -> StyleBoxFlat:
+static func surface_color(light: bool) -> Color:
+    return Color("#ffffff") if light else Color("#151e30")
+
+static func text_color(light: bool) -> Color:
+    return Color("#172033") if light else Color("#edf2fb")
+
+static func muted_color(light: bool) -> Color:
+    return Color("#68758b") if light else Color("#9aa8bd")
+
+static func panel_style(light: bool) -> StyleBoxFlat:
     var style := StyleBoxFlat.new()
-    style.bg_color = color
-    style.corner_radius_top_left = radius
-    style.corner_radius_top_right = radius
-    style.corner_radius_bottom_left = radius
-    style.corner_radius_bottom_right = radius
+    style.bg_color = surface_color(light)
+    style.border_color = Color("#e2e7f0") if light else Color("#27344b")
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(16)
+    style.content_margin_left = 14
+    style.content_margin_right = 14
+    style.content_margin_top = 12
+    style.content_margin_bottom = 12
+    return style
+
+static func button_style(primary: bool, light: bool, hovered: bool) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    if primary:
+        style.bg_color = Color("#245fe0") if not hovered else Color("#174fc8")
+    else:
+        style.bg_color = Color("#e9eef7") if light else Color("#202c40")
+    style.set_corner_radius_all(12)
     style.content_margin_left = 14
     style.content_margin_right = 14
     style.content_margin_top = 10
     style.content_margin_bottom = 10
-    if outline:
-        style.border_width_left = 1
-        style.border_width_right = 1
-        style.border_width_top = 1
-        style.border_width_bottom = 1
-        style.border_color = border
+    if not primary:
+        style.border_color = Color("#d9e1ed") if light else Color("#34435d")
+        style.set_border_width_all(1)
+    return style
+
+static func build(light: bool, scale: float = 1.0) -> Theme:
+    var result := Theme.new()
+    var fg := text_color(light)
+    var muted := muted_color(light)
+    var bg := background_color(light)
+    result.default_font_size = int(15.0 * scale)
+    for type in ["Label", "Button", "CheckButton", "CheckBox", "LineEdit", "TextEdit", "OptionButton", "SpinBox", "RichTextLabel"]:
+        result.set_color("font_color", type, fg)
+        result.set_color("font_hover_color", type, fg)
+        result.set_color("font_pressed_color", type, fg)
+        result.set_color("font_focus_color", type, fg)
+        result.set_color("font_disabled_color", type, muted)
+        result.set_font_size("font_size", type, int(15.0 * scale))
+    result.set_color("font_placeholder_color", "LineEdit", muted)
+    result.set_color("font_placeholder_color", "TextEdit", muted)
+    result.set_color("default_color", "RichTextLabel", fg)
+    result.set_stylebox("normal", "PanelContainer", panel_style(light))
+    result.set_stylebox("normal", "LineEdit", _field_style(light, false))
+    result.set_stylebox("focus", "LineEdit", _field_style(light, true))
+    result.set_stylebox("normal", "TextEdit", _field_style(light, false))
+    result.set_stylebox("focus", "TextEdit", _field_style(light, true))
+    result.set_stylebox("normal", "Button", button_style(false, light, false))
+    result.set_stylebox("hover", "Button", button_style(false, light, true))
+    result.set_stylebox("pressed", "Button", button_style(false, light, true))
+    result.set_stylebox("normal", "CheckButton", button_style(false, light, false))
+    result.set_stylebox("normal", "OptionButton", button_style(false, light, false))
+    result.set_color("font_color", "Button", fg)
+    return result
+
+static func _field_style(light: bool, focused: bool) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#ffffff") if light else Color("#101827")
+    style.border_color = Color("#2864e8") if focused else (Color("#d7dfeb") if light else Color("#34435d"))
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(11)
+    style.content_margin_left = 13
+    style.content_margin_right = 13
+    style.content_margin_top = 10
+    style.content_margin_bottom = 10
     return style
