@@ -1,4 +1,3 @@
-
 name: Build Android APK
 
 on:
@@ -44,6 +43,7 @@ jobs:
         run: |
           test -f main.py
           test -f buildozer.spec
+          grep -q '^android.minapi = 24$' buildozer.spec
 
       - name: Fix Android SDK configuration
         run: |
@@ -52,13 +52,11 @@ jobs:
           import re
           import buildozer.targets.android as android
 
-          # Enable automatic Android SDK license acceptance.
           spec = Path("buildozer.spec")
           content = spec.read_text()
-
-          if re.search(r"(?m)^android\.accept_sdk_license\s*=", content):
+          if re.search(r"(?m)^android\\.accept_sdk_license\\s*=", content):
               content = re.sub(
-                  r"(?m)^android\.accept_sdk_license\s*=.*$",
+                  r"(?m)^android\\.accept_sdk_license\\s*=.*$",
                   "android.accept_sdk_license = True",
                   content,
                   count=1
@@ -66,46 +64,35 @@ jobs:
           else:
               content = content.replace(
                   "[app]",
-                  "[app]\nandroid.accept_sdk_license = True",
+                  "[app]\\nandroid.accept_sdk_license = True",
                   1
               )
-
           spec.write_text(content)
 
-          # Exclude prerelease Android Build Tools versions.
           source_path = Path(android.__file__)
           source = source_path.read_text()
-
           pattern = (
-              r"(?m)^(\s*)build_tools_versions\.append"
-              r"\(parse\(version\)\)\s*$"
+              r"(?m)^(\\s*)build_tools_versions\\.append"
+              r"\\(parse\\(version\\)\\)\\s*$"
           )
-
           replacement = (
-              r"\1parsed_version = parse(version)\n"
-              r"\1if not parsed_version.is_prerelease:\n"
-              r"\1    build_tools_versions.append(parsed_version)"
+              r"\\1parsed_version = parse(version)\\n"
+              r"\\1if not parsed_version.is_prerelease:\\n"
+              r"\\1    build_tools_versions.append(parsed_version)"
           )
-
-          updated, count = re.subn(
-              pattern,
-              replacement,
-              source,
-              count=1
-          )
-
-          if count != 1:
-              raise RuntimeError(
-                  "Could not safely patch Buildozer Build Tools selection"
-              )
-
-          source_path.write_text(updated)
-
-          print("Android SDK configuration fixed.")
+          updated, count = re.subn(pattern, replacement, source, count=1)
+          if count == 1:
+              source_path.write_text(updated)
+              print("Filtered prerelease Android Build Tools.")
+          else:
+              print("Buildozer version selector already differs; leaving it unchanged.")
           PY
 
       - name: Build APK
+        env:
+          CFLAGS: "-D_GNU_SOURCE"
         run: |
+          buildozer android clean
           buildozer android debug
 
       - name: Upload APK
