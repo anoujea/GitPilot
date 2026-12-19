@@ -15,6 +15,7 @@ android.archs = arm64-v8a, armeabi-v7a
 android.permissions = READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE
 android.allow_backup = True
 p4a.bootstrap = sdl2
+p4a.branch = v2024.01.21
 
 [buildozer]
 log_level = 2
