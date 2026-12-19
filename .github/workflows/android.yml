@@ -10,87 +10,71 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    timeout-minutes: 90
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             git zip unzip \
-            openjdk-17-jdk \
             python3-pip \
-            autoconf \
-            libtool \
-            pkg-config \
-            zlib1g-dev \
-            libncurses5-dev \
-            libncursesw5-dev \
-            libtinfo6 \
-            cmake \
-            libffi-dev \
-            libssl-dev
+            autoconf automake libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 \
+            cmake libffi-dev libssl-dev libltdl-dev
 
       - name: Install Buildozer
         run: |
           python3 -m pip install --user --upgrade pip setuptools wheel
-          python3 -m pip install --user buildozer cython==0.29.36
+          python3 -m pip install --user buildozer==1.5.0 cython==0.29.36
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Check project files
+      - name: Verify project configuration
         run: |
           test -f main.py
           test -f buildozer.spec
           grep -q '^android.minapi = 24$' buildozer.spec
+          grep -q '^android.accept_sdk_license = True$' buildozer.spec
 
-      - name: Fix Android SDK configuration
+      - name: Exclude Android Build Tools preview versions
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           import buildozer.targets.android as android
 
-          spec = Path("buildozer.spec")
-          content = spec.read_text()
-          if re.search(r"(?m)^android\\.accept_sdk_license\\s*=", content):
-              content = re.sub(
-                  r"(?m)^android\\.accept_sdk_license\\s*=.*$",
-                  "android.accept_sdk_license = True",
-                  content,
-                  count=1
-              )
-          else:
-              content = content.replace(
-                  "[app]",
-                  "[app]\\nandroid.accept_sdk_license = True",
-                  1
-              )
-          spec.write_text(content)
-
           source_path = Path(android.__file__)
-          source = source_path.read_text()
-          pattern = (
-              r"(?m)^(\\s*)build_tools_versions\\.append"
-              r"\\(parse\\(version\\)\\)\\s*$"
-          )
-          replacement = (
-              r"\\1parsed_version = parse(version)\\n"
-              r"\\1if not parsed_version.is_prerelease:\\n"
-              r"\\1    build_tools_versions.append(parsed_version)"
-          )
-          updated, count = re.subn(pattern, replacement, source, count=1)
-          if count == 1:
-              source_path.write_text(updated)
-              print("Filtered prerelease Android Build Tools.")
-          else:
-              print("Buildozer version selector already differs; leaving it unchanged.")
+          lines = source_path.read_text().splitlines()
+          target = "build_tools_versions.append(parse(version))"
+          matches = [i for i, line in enumerate(lines) if line.strip() == target]
+          if len(matches) != 1:
+              raise SystemExit(
+                  "Could not safely identify Buildozer's Build Tools version selector."
+              )
+
+          i = matches[0]
+          indent = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
+          lines[i:i + 1] = [
+              indent + "parsed_version = parse(version)",
+              indent + "if not parsed_version.is_prerelease:",
+              indent + "    build_tools_versions.append(parsed_version)",
+          ]
+          source_path.write_text("\n".join(lines) + "\n")
+          print("Buildozer will ignore preview Build Tools versions.")
           PY
 
-      - name: Build APK
+      - name: Build debug APK
         env:
           CFLAGS: "-D_GNU_SOURCE"
+          PYTHONUNBUFFERED: "1"
         run: |
           buildozer android debug
 
@@ -100,3 +84,4 @@ jobs:
           name: Python编辑器-Android-APK
           path: bin/*.apk
           if-no-files-found: error
+          retention-days: 14
