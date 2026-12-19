@@ -4,11 +4,14 @@ signal repositories_changed
 signal theme_changed
 
 const DATA_PATH := "user://repositories.json"
+const PREFS_PATH := "user://preferences.cfg"
 
 var repositories: Array[Dictionary] = []
 var is_light_theme := false
+var font_scale := 1.0
 
 func _ready() -> void:
+    load_preferences()
     load_repositories()
 
 func add_repository(path: String) -> bool:
@@ -36,7 +39,23 @@ func remove_repository(path: String) -> void:
 
 func set_theme_light(enabled: bool) -> void:
     is_light_theme = enabled
+    save_preferences()
     theme_changed.emit()
+
+func load_preferences() -> void:
+    var config := ConfigFile.new()
+    if config.load(PREFS_PATH) != OK:
+        return
+    is_light_theme = bool(config.get_value("appearance", "light_theme", false))
+    font_scale = clampf(float(config.get_value("appearance", "font_scale", 1.0)), 0.85, 1.3)
+
+func save_preferences() -> void:
+    var config := ConfigFile.new()
+    config.set_value("appearance", "light_theme", is_light_theme)
+    config.set_value("appearance", "font_scale", font_scale)
+    var err := config.save(PREFS_PATH)
+    if err != OK:
+        push_warning("无法保存外观设置，错误代码：" + str(err))
 
 func load_repositories() -> void:
     repositories.clear()
