@@ -43,6 +43,7 @@ static func button_style(primary: bool, light: bool, hovered: bool) -> StyleBoxF
 
 static func build(light: bool, scale: float = 1.0) -> Theme:
     var result := Theme.new()
+    result.set_type_variation("PrimaryButton", "Button")
     var fg := text_color(light)
     var muted := muted_color(light)
     var bg := background_color(light)
