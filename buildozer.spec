@@ -1,4 +1,5 @@
 [app]
+android.accept_sdk_license = True
 title = Python编辑器
 package.name = pythoneditor
 package.domain = org.pycode
