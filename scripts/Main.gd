@@ -225,7 +225,11 @@ func _picker_refresh() -> void:
     if current.is_empty() or not DirAccess.dir_exists_absolute(current):
         picker_status.text = "无法访问此目录。Android 受系统存储授权限制时，请先在文件管理器中确认目录权限。"
         return
-    var dirs := DirAccess.get_directories_at(current)
+    var directory := DirAccess.open(current)
+    if directory == null:
+        picker_status.text = "系统拒绝访问此目录。Android 共享存储通常需要 SAF 系统授权；请尝试应用私有目录或手动输入可访问路径。"
+        return
+    var dirs := directory.get_directories()
     dirs.sort()
     picker_status.text = "%s  ·  %d 个子目录" % [current, dirs.size()]
     for dirname in dirs:
