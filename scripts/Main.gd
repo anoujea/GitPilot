@@ -2,12 +2,12 @@ extends Control
 
 const REPO_CARD_SCENE := preload("res://scenes/RepositoryCard.tscn")
 
-@onready var subtitle_label: Label = %SubtitleLabel
-@onready var repo_list: VBoxContainer = %RepositoryList
-@onready var path_input: LineEdit = %PathInput
-@onready var status_label: Label = %StatusLabel
-@onready var theme_toggle: CheckButton = %ThemeToggle
-@onready var folder_dialog: FileDialog = %FolderDialog
+@onready var subtitle_label: Label = $SafeArea/Content/Header/Brand/SubtitleLabel
+@onready var repo_list: VBoxContainer = $SafeArea/Content/RepositoryScroll/RepositoryList
+@onready var path_input: LineEdit = $SafeArea/Content/AddPanel/AddContent/PathInput
+@onready var status_label: Label = $SafeArea/Content/StatusLabel
+@onready var theme_toggle: CheckButton = $SafeArea/Content/Header/ThemeToggle
+@onready var folder_dialog: FileDialog = $FolderDialog
 
 func _ready() -> void:
     AppState.repositories_changed.connect(_refresh_repositories)
