@@ -65,9 +65,16 @@ static func build(light: bool, scale: float = 1.0) -> Theme:
     result.set_stylebox("normal", "Button", button_style(false, light, false))
     result.set_stylebox("hover", "Button", button_style(false, light, true))
     result.set_stylebox("pressed", "Button", button_style(false, light, true))
+    result.set_stylebox("normal", "PrimaryButton", button_style(true, light, false))
+    result.set_stylebox("hover", "PrimaryButton", button_style(true, light, true))
+    result.set_stylebox("pressed", "PrimaryButton", button_style(true, light, true))
+    result.set_stylebox("hover", "Button", button_style(false, light, true))
+    result.set_stylebox("pressed", "Button", button_style(false, light, true))
     result.set_stylebox("normal", "CheckButton", button_style(false, light, false))
     result.set_stylebox("normal", "OptionButton", button_style(false, light, false))
     result.set_color("font_color", "Button", fg)
+    result.set_color("font_color", "PrimaryButton", Color.WHITE)
+    result.set_color("font_hover_color", "PrimaryButton", Color.WHITE)
     return result
 
 static func _field_style(light: bool, focused: bool) -> StyleBoxFlat:
