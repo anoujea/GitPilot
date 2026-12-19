@@ -4,6 +4,9 @@ signal remove_requested(path: String)
 
 var repository: Dictionary = {}
 
+func _ready() -> void:
+    add_theme_stylebox_override("panel", ThemeManager.panel_style(AppState.is_light_theme))
+
 func set_repository(data: Dictionary) -> void:
     repository = data
     $Margin/Row/RemoveButton.pressed.connect(_on_remove_pressed)
