@@ -92,7 +92,6 @@ jobs:
         env:
           CFLAGS: "-D_GNU_SOURCE"
         run: |
-          buildozer android clean
           buildozer android debug
 
       - name: Upload APK
